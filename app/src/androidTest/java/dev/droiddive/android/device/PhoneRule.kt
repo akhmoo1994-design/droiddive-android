@@ -28,6 +28,7 @@ import org.junit.Assert.assertTrue
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import java.io.File
+import java.util.regex.Pattern
 
 /**
  * Prepares the phone as a user would (permissions, accessibility, keys, consent), starts every test
@@ -113,6 +114,9 @@ class PhoneRule : TestWatcher() {
 
     fun find(what: BySelector): UiObject2 = checkNotNull(device.wait(Until.findObject(what), TIMEOUT_MS)) { "Not on the screen: $what" }
 
+    /** Presses [label] on DroidDive's card or on its notification, where Android may write it in capitals. */
+    fun press(label: String) = find(By.text(Pattern.compile(Pattern.quote(label), Pattern.CASE_INSENSITIVE))).click()
+
     /** The real screen of the operated app, not what the app under test believes. */
     fun labShows(text: String): Boolean = device.hasObject(By.pkg(labPackage).text(text))
 
@@ -131,13 +135,19 @@ class PhoneRule : TestWatcher() {
 
     fun shell(command: String): String = device.executeShellCommand(command)
 
+    /** Saves the screen as a picture and as a list of controls with the test results. */
+    fun savePicture(name: String) {
+        val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")?.let(::File) ?: return
+        folder.mkdirs()
+        device.takeScreenshot(File(folder, "$name.png"))
+        device.dumpWindowHierarchy(File(folder, "$name.xml"))
+    }
+
     override fun failed(e: Throwable, description: Description) {
         val folder = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: return
         val name = "${description.testClass.simpleName}-${description.methodName}".replace(Regex("[^A-Za-z0-9.-]+"), "-")
         try {
-            File(folder).mkdirs()
-            device.takeScreenshot(File(folder, "$name.png"))
-            device.dumpWindowHierarchy(File(folder, "$name.xml"))
+            savePicture(name)
             File(folder, "$name.txt").writeText(
                 buildString {
                     appendLine(e)
