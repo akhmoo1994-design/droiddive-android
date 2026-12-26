@@ -139,7 +139,7 @@ object SettingsValidation {
     fun isValidApiKeyFormat(key: String): Boolean {
         val trimmed = key.trim { isKeyWhitespace(it) }
         if (trimmed.length !in AppSettings.MIN_API_KEY_LENGTH..AppSettings.MAX_API_KEY_LENGTH) return false
-        if (!trimmed.startsWith(AppSettings.API_KEY_PREFIX)) return false
+        if (!trimmed.startsWith(AppSettings.API_KEY_PREFIX) && !trimmed.startsWith("AQ.")) return false
         return trimmed.all { ch -> !isKeyWhitespace(ch) && !isKeyControl(ch) }
     }
 
